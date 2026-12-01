@@ -2,6 +2,7 @@ from http_json import ApiError
 from review.report import initialize_reports
 from room.history import initialize_history
 from room.levels import initialize_levels
+from room.trial import initialize_trials
 from session.channels import initialize_channels
 from sound.samples import initialize_samples
 from sqlite_store import transaction
@@ -23,6 +24,7 @@ class RoomDatabase:
             initialize_levels(connection)
             initialize_samples(connection)
             initialize_history(connection)
+            initialize_trials(connection)
             initialize_reports(connection)
 
     def read_snapshot(self):

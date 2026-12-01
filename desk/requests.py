@@ -54,7 +54,7 @@ def _matches_receipt(request, result):
     if any(result.get(key) != value for key, value in request.envelope().items()):
         return False
     if result.get("status") == "rejected":
-        return result.get("reason") == "range_exceeded"
+        return result.get("reason") in ("range_exceeded", "trial_conflict")
     sequence = result.get("sequence")
     if result.get("status") != "applied" or type(sequence) is not int or sequence < 1:
         return False

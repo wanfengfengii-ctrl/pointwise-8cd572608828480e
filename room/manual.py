@@ -1,5 +1,6 @@
 from http_json import ApiError, identifier
 from room.adjustment import validate_gain
+from room import trial
 from room.history import append_operation, find_manual_result
 from room.levels import read_levels, write_levels
 from session.channels import get_channel
@@ -21,7 +22,19 @@ def apply_manual(database, hall, body):
         get_channel(connection, hall, channel)
         before = read_levels(connection, hall)
         write_levels(connection, hall, {channel: gain})
-        return append_operation(connection, hall, "manual", operation_id, {
+        after = {**before, channel: gain}
+        result = append_operation(connection, hall, "manual", operation_id, {
             "hall": hall, "operation_id": operation_id, "channel": channel, "gain": gain,
-            "status": "applied", "before": before, "after": {**before, channel: gain},
+            "status": "applied", "before": before, "after": after,
         })
+        active = trial.read_trial(connection, hall)
+        if active is not None and active["status"] == "active":
+            # The onsite receipt carries full-hall before/after, so the reference
+            # pair keeps the same channel scope.
+            reference_before = dict(active["reference_levels"])
+            reference_after = {**reference_before, channel: gain}
+            trial.update_reference(connection, hall, {channel: gain})
+            trial.record_reference_operation(
+                connection, hall, result["sequence"], reference_before, reference_after,
+            )
+        return result

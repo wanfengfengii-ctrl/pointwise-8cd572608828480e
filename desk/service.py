@@ -34,6 +34,9 @@ class DeskHandler(JsonHandler):
         if self.route == "/report":
             self.query("hall", "report_id")
             return room.call("GET", self.path)
+        if self.route == "/gain-trial":
+            hall, = self.query("hall")
+            return room.call("GET", self.path)
         raise ApiError("unknown_route", 404)
 
     def _post(self):
@@ -47,7 +50,7 @@ class DeskHandler(JsonHandler):
             return submit_adjustment(database, room, body)
         if route == "/close":
             return close_with_desk_status(database, room, identifier(body.get("hall")))
-        if route in {"/open", "/sample", "/listen", "/manual"}:
+        if route in {"/open", "/sample", "/listen", "/manual", "/gain-trial"}:
             return room.call("POST", route, body)
         raise ApiError("unknown_route", 404)
 

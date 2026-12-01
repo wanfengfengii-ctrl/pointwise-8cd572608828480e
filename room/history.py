@@ -23,14 +23,26 @@ def initialize_history(connection):
     ''')
 
 
-def append_operation(connection, hall, origin, operation_id, receipt):
-    sequence = connection.execute(
-        "SELECT COALESCE(MAX(sequence), 0) + 1 FROM operations WHERE hall = ?", (hall,)
+def next_sequence(connection, hall):
+    # One hall-wide order covers ordinary operations and trial dispositions.
+    return connection.execute(
+        "SELECT COALESCE(MAX(sequence), 0) + 1 FROM ("
+        " SELECT sequence FROM operations WHERE hall = ?"
+        " UNION ALL SELECT sequence FROM trial_receipts WHERE hall = ?"
+        ") ORDER BY sequence", (hall, hall)
     ).fetchone()[0]
-    result = {**receipt, "sequence": sequence}
+
+
+def insert_operation(connection, hall, sequence, origin, operation_id, result):
     connection.execute('''
         INSERT INTO operations (hall, sequence, origin, operation_id, result) VALUES (?, ?, ?, ?, ?)
     ''', (hall, sequence, origin, operation_id, json.dumps(result)))
+
+
+def append_operation(connection, hall, origin, operation_id, receipt):
+    sequence = next_sequence(connection, hall)
+    result = {**receipt, "sequence": sequence}
+    insert_operation(connection, hall, sequence, origin, operation_id, result)
     return result
 
 

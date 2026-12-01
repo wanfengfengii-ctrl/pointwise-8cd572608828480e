@@ -15,9 +15,11 @@ def report_number(hall):
     return f"review-{hall}"
 
 
-def store_report(connection, hall, entries):
+def store_report(connection, hall, entries, trial=None):
     number = report_number(hall)
     report = {"hall": hall, "report_id": number, "operations": entries}
+    if trial is not None:
+        report["trial"] = trial
     connection.execute(
         "INSERT INTO reports (hall, report_id, payload) VALUES (?, ?, ?)",
         (hall, number, json.dumps(report)),

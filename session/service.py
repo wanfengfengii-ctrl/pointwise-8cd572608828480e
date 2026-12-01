@@ -3,6 +3,7 @@ from http.server import ThreadingHTTPServer
 
 from http_json import ApiError, JsonHandler, identifier
 from review.retrieve import retrieve_report
+from room import trial
 from room.execute import execute_adjustment
 from room.history import find_remote_result
 from room.levels import read_levels
@@ -38,6 +39,10 @@ class RoomHandler(JsonHandler):
             if receipt is None:
                 raise ApiError("unknown_receipt", 404)
             return receipt
+        if self.route == "/gain-trial":
+            hall, = self.query("hall")
+            with database.read_snapshot() as connection:
+                return trial.trial_snapshot(connection, hall)
         raise ApiError("unknown_route", 404)
 
     def _post(self):
@@ -55,6 +60,15 @@ class RoomHandler(JsonHandler):
             return listen(database, hall, body.get("samples"))
         if route == "/manual":
             return apply_manual(database, hall, body)
+        if route == "/gain-trial":
+            action = body.get("action")
+            if action == "begin":
+                with database.write_transaction() as connection:
+                    return trial.begin_trial(connection, hall, body)
+            if action in ("keep", "discard"):
+                with database.write_transaction() as connection:
+                    return trial.dispose_trial(connection, hall, body, action)
+            raise ApiError("invalid_action")
         if route == "/_room/execute":
             return execute_adjustment(database, hall, body)
         if route == "/_room/close":
